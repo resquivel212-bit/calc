@@ -16,6 +16,7 @@
     presses: 7          // nº de pulsaciones aleatorias (6 ó 7)
   };
   const SAFE_BIAS = 30;
+  const EQ_GUARD_MS = 3000;   // tras la última cifra, "=" se ignora durante 3 s (por si el espectador pulsa de más)
   const MAGIC_RE = /^[1-9]\d×[1-9]\d×[1-9]\d×[1-9]\d$/;
   const noop = () => {};
   const isDigitKey = (k) => k.length === 1 && k >= '0' && k <= '9';
@@ -59,6 +60,9 @@
       this.error = '';
       if (this.magic) {
         if (isDigitKey(k)) { this._magicDigit(); this.onChange(); return; }
+        // Protección: durante la fase aleatoria, solo cuentan las teclas numéricas ("=", AC y ⌫ no hacen nada); "=" tampoco justo al terminar.
+        if (k === 'eq' && (!this.magic.complete || this.now() - this.magic.tLast < EQ_GUARD_MS)) return;
+        if ((k === 'clear' || k === 'back') && !this.magic.complete) return;
         if (k === 'back') {
           if (this.magic.revealed > 0) { this._magicUnreveal(); this.onChange(); return; }
           this._endMagic();                       // borra el "+" y sale del modo mágico
