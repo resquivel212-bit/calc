@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Calculadora</title>
+<meta name="description" content="Calculadora">
+<meta name="theme-color" content="#f8f9ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="appbar">
+    <button id="btnHistory" class="icon-btn" aria-label="Historial">
+      <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 1 1 2.05 4.95l-1.41 1.41A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+    </button>
+    <span class="spacer"></span>
+    <button id="btnMore" class="icon-btn" aria-label="Más opciones">
+      <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+    </button>
+  </header>
+
+  <section id="display" data-mode="edit" aria-live="polite">
+    <div id="l1" class="line l1"><span></span></div>
+    <div id="l2" class="line l2"><span></span></div>
+  </section>
+
+  <section id="keypad" aria-label="Teclado"></section>
+</div>
+
+<!-- Menú ⋮ -->
+<div id="menu" class="popup" hidden>
+  <button data-act="theme">Elegir tema</button>
+  <button data-act="clearHistory">Borrar historial</button>
+</div>
+
+<!-- Historial -->
+<div id="history" class="sheet" hidden>
+  <header class="sheet-bar">
+    <button id="histBack" class="icon-btn" aria-label="Atrás"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+    <h1>Historial</h1>
+    <button id="histClear" class="text-btn">Borrar</button>
+  </header>
+  <div id="histList" class="hist-list"></div>
+</div>
+
+<!-- Diálogo de tema -->
+<div id="themeDlg" class="dialog-wrap" hidden>
+  <div class="dialog">
+    <h2>Elegir tema</h2>
+    <label><input type="radio" name="theme" value="light"> Claro</label>
+    <label><input type="radio" name="theme" value="dark"> Oscuro</label>
+    <label><input type="radio" name="theme" value="auto"> Predeterminado del sistema</label>
+    <div class="dialog-actions"><button id="themeCancel" class="text-btn">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- AJUSTES SECRETOS (se abren con 5 toques seguidos sobre la pantalla de cálculo) -->
+<div id="secret" class="sheet" hidden>
+  <header class="sheet-bar">
+    <button id="secClose" class="icon-btn" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+    <h1>Ajustes</h1>
+  </header>
+  <div class="secret-body">
+
+    <div class="card">
+      <label class="row"><span>Modo mágico</span><input id="sEnabled" type="checkbox" class="switch"></label>
+    </div>
+
+    <h3>Tiempos</h3>
+    <div class="card">
+      <div class="field">
+        <div class="row"><span>Tiempo previsto del truco</span><b id="vPlan">30 s</b></div>
+        <small>Desde que pulsas “+” hasta que todos pulsáis “=”.</small>
+        <input id="sPlan" type="range" min="10" max="90" step="1">
+      </div>
+      <label class="row"><span>Reajustar en la última pulsación</span><input id="sAdjust" type="checkbox" class="switch"></label>
+      <small>Recalcula el minuto objetivo cuando la persona pulsa la última tecla; elimina el error por tardar más o menos de lo previsto en esa fase.</small>
+      <div class="field">
+        <div class="row"><span>Tiempo desde la última tecla</span><b id="vAfter">20 s</b></div>
+        <small>Desde la última tecla aleatoria hasta “=”: recoger el móvil, leer el número, teclearlo y pulsar.</small>
+        <input id="sAfter" type="range" min="5" max="60" step="1">
+      </div>
+      <label class="row"><span>Modo seguro</span><input id="sSafe" type="checkbox" class="switch"></label>
+      <small>Elige el minuto con 30 s de margen hacia delante y el móvil vibra una vez cuando ese minuto ya ha empezado. Regla: no pulses “=” hasta notar la vibración.</small>
+    </div>
+
+    <h3>Pulsaciones aleatorias</h3>
+    <div class="card">
+      <div class="row"><span>Número de pulsaciones</span>
+        <select id="sPresses"><option value="6">6</option><option value="7">7</option></select></div>
+      <label class="row"><span>Mostrar vista previa durante el truco</span><input id="sPreview" type="checkbox" class="switch"></label>
+    </div>
+
+    <h3>Resultado objetivo</h3>
+    <div class="card mono" id="liveInfo"></div>
+    <div class="card">
+      <div class="row"><span>Probar con 4 números al azar</span><button id="btnTry" class="pill">Probar</button></div>
+      <div id="tryOut" class="mono small"></div>
+    </div>
+
+    <h3>Último truco y ensayos</h3>
+    <div class="card"><div id="runsInfo" class="mono small"></div>
+      <div class="row"><button id="btnUseAvg" class="pill">Usar mis medias</button><button id="btnClearRuns" class="pill ghost">Borrar registro</button></div>
+    </div>
+
+    <h3>Comprobaciones</h3>
+    <div class="card">
+      <div class="row"><span>Autocomprobación (2.000 trucos simulados)</span><button id="btnSelf" class="pill">Ejecutar</button></div>
+      <div id="selfOut" class="mono small"></div>
+    </div>
+
+    <div class="card">
+      <div class="row"><span>Reiniciar el truco</span><button id="btnReset" class="pill">Reiniciar</button></div>
+    </div>
+    <div style="height:32px"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="js/calc.js"></script>
+<script src="js/magic.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
