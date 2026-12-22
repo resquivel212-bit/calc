@@ -147,7 +147,14 @@
   const grp = (n) => CalcCore.formatResult(n, sep);
   const persistSettings = () => save(LS.settings, engine.settings);
 
-  function openSecret() { syncSecret(); secret.hidden = false; refreshLive(); secret._timer = setInterval(refreshLive, 1000); }
+  function openSecret() {
+    syncSecret();
+    // El último toque que abre los ajustes no debe "pulsar" nada de la pantalla de ajustes:
+    // se bloquean los toques durante 0,8 s tras abrirla.
+    secret.style.pointerEvents = 'none';
+    setTimeout(() => { secret.style.pointerEvents = ''; }, 800);
+    secret.hidden = false; refreshLive(); secret._timer = setInterval(refreshLive, 1000);
+  }
   function closeSecret() { secret.hidden = true; clearInterval(secret._timer); render(); }
   $('secClose').addEventListener('click', closeSecret);
 

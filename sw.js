@@ -1,7 +1,7 @@
 /* Service Worker: guarda todos los archivos en el teléfono para que la
  * calculadora funcione sin conexión. Si cambias algún archivo de la app,
  * sube el número de VERSION para que el teléfono descargue la versión nueva. */
-const VERSION = 'calc-v3';
+const VERSION = 'calc-v4';
 const FILES = [
   './', './index.html', './manifest.json',
   './css/style.css',
