@@ -62,7 +62,7 @@
         if (isDigitKey(k)) { this._magicDigit(); this.onChange(); return; }
         // Protección: durante la fase aleatoria, solo cuentan las teclas numéricas ("=", AC y ⌫ no hacen nada); "=" tampoco justo al terminar.
         if (k === 'eq' && (!this.magic.complete || this.now() - this.magic.tLast < EQ_GUARD_MS)) return;
-        if ((k === 'clear' || k === 'back') && !this.magic.complete) return;
+        if (k === 'clear' || k === 'back') return;   // nunca durante el truco: se sale con "=" o con "Reiniciar" (ajustes secretos)
         if (k === 'back') {
           if (this.magic.revealed > 0) { this._magicUnreveal(); this.onChange(); return; }
           this._endMagic();                       // borra el "+" y sale del modo mágico
