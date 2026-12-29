@@ -18,6 +18,7 @@
     runs: load(LS.runs, []),
     onChange: () => { if (ready) render(); },
     onPersist: () => { save(LS.settings, engine.settings); save(LS.history, engine.history); save(LS.runs, engine.runs); },
+    onNoMagic: () => { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); },  // aviso discreto: el producto supera a la fecha, no hay truco
     onCue: (targetMs) => {
       clearTimeout(cueTimer); cueTimer = null;
       if (targetMs == null || !engine.settings.safe || !navigator.vibrate) return;

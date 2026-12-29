@@ -17,7 +17,13 @@
   };
   const SAFE_BIAS = 30;
   const EQ_GUARD_MS = 3000;   // tras la última cifra, "=" se ignora durante 3 s (por si el espectador pulsa de más)
-  const MAGIC_RE = /^[1-9]\d×[1-9]\d×[1-9]\d×[1-9]\d$/;
+  /* Patrón que activa el modo mágico: de 3 a 6 números unidos por "×", cada uno de 1 a 3 cifras
+   * (sin cero a la izquierda) y entre 7 y 12 cifras en total. Ej.: 37×42×58×91, 123×456×789, 3×7×42×58×911. */
+  function isMagicExpr(expr) {
+    if (!/^[1-9]\d{0,2}(×[1-9]\d{0,2}){2,5}$/.test(expr)) return false;
+    const digits = expr.replace(/×/g, '').length;
+    return digits >= 7 && digits <= 12;
+  }
   const noop = () => {};
   const isDigitKey = (k) => k.length === 1 && k >= '0' && k <= '9';
   const isOpKey = (k) => k === '+' || k === '−' || k === '×' || k === '÷';
@@ -33,6 +39,7 @@
       this.onChange = o.onChange || noop;
       this.onPersist = o.onPersist || noop;
       this.onCue = o.onCue || noop;
+      this.onNoMagic = o.onNoMagic || noop;   // el patrón era válido pero el producto supera a la fecha objetivo
       this.lastPlan = null;
       this.reset();
     }
@@ -154,12 +161,12 @@
 
     /* ---------- modo mágico ---------- */
     _tryStartMagic() {
-      if (!this.settings.enabled || !MAGIC_RE.test(this.expr)) return false;
+      if (!this.settings.enabled || !isMagicExpr(this.expr)) return false;
       const nums = this.expr.split('×').map(Number);
       const P = nums.reduce((a, b) => a * b, 1);
       const nowMs = this.now();
       const pl = Magic.plan({ nowMs, P, planSec: this.settings.planSec, presses: this.settings.presses, bias: this.bias });
-      if (!pl) return false;
+      if (!pl) { this.onNoMagic(); return false; }
       this.expr += '+';
       this.magic = {
         nums, P, tPlus: nowMs, tLast: null,
@@ -256,6 +263,7 @@
   }
 
   /* Autocomprobación: simula `n` trucos completos con un reloj falso. */
+  const PATTERNS = [[2, 2, 2, 2], [3, 3, 3], [1, 2, 2, 2, 2], [1, 1, 2, 2, 3], [1, 1, 1, 2, 2, 2], [2, 2, 3, 1, 1]];
   function selfTest(n, settings) {
     const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
     const t0 = Date.UTC(2026, 0, 1), t1 = Date.UTC(2036, 0, 1);
@@ -264,13 +272,20 @@
     for (let r = 0; r < n; r++) {
       const clock = { t: rnd(0, 1) ? t0 + Math.random() * (t1 - t0) : Date.now() + rnd(0, 86400000) };
       const e = new Engine({ now: () => clock.t, settings, sep: { group: '.', dec: ',' } });
-      const nums = [rnd(10, 99), rnd(10, 99), rnd(10, 99), rnd(10, 99)];
+      const pattern = PATTERNS[rnd(0, PATTERNS.length - 1)];
+      const nums = pattern.map((d) => rnd(Math.pow(10, d - 1), Math.pow(10, d) - 1));
+      const Pprod = nums.reduce((x, y) => x * y, 1);
       const type = (s) => { for (const c of s) e.press(c === '*' ? '×' : c); };
       type(nums.join('*'));
       e.press('+');
       let problem = '';
-      if (!e.magic) problem = 'no se activó el modo mágico';
-      else {
+      if (!e.magic) {
+        // Es correcto que no se active si el producto supera a la fecha objetivo (días 1-9 con números grandes).
+        const tgt = Magic.stampNum(Magic.minuteStart(clock.t + ((settings && settings.planSec) || 30) * 1000 + e.bias * 1000));
+        if (Pprod >= tgt) { ok++; continue; }
+        problem = 'no se activó el modo mágico';
+      }
+      if (!problem) {
         const n0 = e.settings.presses;
         const pressesDone = e.magic.sizes.length;
         for (let i = 0; i < n0 + 2; i++) {          // 2 pulsaciones de más: deben ignorarse
@@ -292,5 +307,5 @@
     return { total: n, ok, fails };
   }
 
-  return { Engine, DEFAULTS, selfTest, MAGIC_RE };
+  return { Engine, DEFAULTS, selfTest, isMagicExpr };
 });
